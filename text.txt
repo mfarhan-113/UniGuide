@@ -1,0 +1,2036 @@
+import json
+import pandas as pd
+import torch
+from torch.utils.data import Dataset, DataLoader
+from transformers import DistilBertTokenizer, DistilBertForSequenceClassification, AdamW
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import LabelEncoder
+
+# Step 1: Prepare the Dataset
+data = {
+  "universities": [
+    {
+      "name": "COMSATS Institute of Information Technology",
+      "programs": [
+        "Bachelor of Science in Data Science",
+        "BS Computer Science",
+        "BS Software Engineering"
+      ],
+      "requirements": {
+        "FSc": "Minimum 60% marks in FSc (Pre-Engineering) or equivalent.",
+        "test": "COMSATS Entry Test or SAT scores."
+      },
+      "contact": {
+        "website": "https://www.comsats.edu.pk",
+        "phone": "+92-51-111-001-007"
+      }
+    },
+    {
+      "name": "National University of Sciences and Technology (NUST)",
+      "programs": [
+        "BS Computer Science",
+        "BS Software Engineering",
+        "BS Information Technology"
+      ],
+      "requirements": {
+        "FSc": "Minimum 60% marks in FSc (Pre-Engineering) or equivalent.",
+        "test": "NUST Entry Test (NET) or SAT scores."
+      },
+      "contact": {
+        "website": "https://www.nust.edu.pk",
+        "phone": "+92-51-9085100"
+      }
+    },
+    {
+      "name": "International Islamic University Islamabad (IIUI)",
+      "programs": [
+        "BS Computer Science",
+        "BS Software Engineering"
+      ],
+      "requirements": {
+        "FSc": "Minimum 50% marks in FSc (Pre-Engineering) or equivalent.",
+        "test": "IIUI Entry Test."
+      },
+      "contact": {
+        "website": "https://www.iiu.edu.pk",
+        "phone": "+92-51-9019700"
+      }
+    },
+    {
+      "name": "Bahria University",
+      "programs": [
+        "BS Computer Science",
+        "BS Software Engineering"
+      ],
+      "requirements": {
+        "FSc": "Minimum 60% marks in FSc (Pre-Engineering) or equivalent.",
+        "test": "Bahria University Entry Test."
+      },
+      "contact": {
+        "website": "https://bahria.edu.pk",
+        "phone": "+92-51-111-111-228"
+      }
+    },
+    {
+      "name": "University of Bolton Islamabad",
+      "programs": [
+        "BSc (Hons) Computing"
+      ],
+      "requirements": {
+        "FSc": "Minimum 60% marks in FSc (Pre-Engineering) or equivalent.",
+        "test": "University of Bolton Entry Test."
+      },
+      "contact": {
+        "website": "https://uobi.pk",
+        "phone": "+92-51-111-262-111"
+      }
+    },
+    {
+      "name": "Pakistan Institute of Engineering and Applied Sciences (PIEAS)",
+      "programs": [
+        "BS Computer Science",
+        "BS Software Engineering"
+      ],
+      "requirements": {
+        "FSc": "Minimum 60% marks in FSc (Pre-Engineering) or equivalent.",
+        "test": "PIEAS Entry Test."
+      },
+      "contact": {
+        "website": "https://www.pieas.edu.pk",
+        "phone": "+92-51-9247000"
+      }
+    },
+    {
+      "name": "University of Engineering and Technology (UET) Islamabad",
+      "programs": [
+        "BS Computer Science",
+        "BS Software Engineering"
+      ],
+      "requirements": {
+        "FSc": "Minimum 60% marks in FSc (Pre-Engineering) or equivalent.",
+        "test": "UET Entry Test."
+      },
+      "contact": {
+        "website": "http://www.uet.edu.pk",
+        "phone": "+92-51-111-868-348"
+      }
+    },
+    {
+      "name": "Capital University of Science and Technology (CUST)",
+      "programs": [
+        "BS Computer Science",
+        "BS Software Engineering"
+      ],
+      "requirements": {
+        "FSc": "Minimum 50% marks in FSc (Pre-Engineering) or equivalent.",
+        "test": "CUST Entry Test."
+      },
+      "contact": {
+        "website": "https://www.cust.edu.pk",
+        "phone": "+92-51-111-287-111"
+      }
+    },
+    {
+      "name": "University of Islamabad",
+      "programs": [
+        "BS Computer Science",
+        "BS Software Engineering"
+      ],
+      "requirements": {
+        "FSc": "Minimum 50% marks in FSc (Pre-Engineering) or equivalent."
+      },
+      "contact": {
+        "website": "http://www.ui.edu.pk",
+        "phone": "+92-51-486-2000"
+      }
+    },
+    {
+      "name": "Shifa Tameer-e-Millat University",
+      "programs": [
+        "BS Computer Science"
+      ],
+      "requirements": {
+        "FSc": "Minimum 50% marks in FSc (Pre-Engineering) or equivalent."
+      },
+      "contact": {
+        "website": "https://www.stmu.edu.pk",
+        "phone": "+92-51-846-3000"
+      }
+    }
+  ],
+  "user_queries": [
+    {
+      "query": "What programs are available?",
+      "example": "Can you tell me what computer-related programs are offered at universities in Islamabad?"
+    },
+    {
+      "query": "What are the admission criteria?",
+      "example": "What are the admission requirements for the BS Computer Science program at NUST?"
+    },
+    {
+      "query": "How can I apply?",
+      "example": "What is the application process for COMSATS Institute of Information Technology?"
+    },
+    {
+      "query": "Are there any scholarships available?",
+      "example": "Does Bahria University offer any scholarships for computer science students?"
+    },
+    {
+      "query": "What is the fee structure?",
+      "example": "How much is the tuition fee for the BS Software Engineering program at IIUI?"
+    },
+    {
+      "query": "What is the university life like?",
+      "example": "Can you describe the campus life at the National University of Sciences and Technology?"
+    },
+    {
+      "query": "What is the duration of the programs?",
+      "example": "How long does it take to complete a bachelor's degree in computer science at these universities?"
+    },
+    {
+      "query": "What are the career prospects after graduation?",
+      "example": "What kind of job opportunities can I expect after completing my degree in software engineering?"
+    }
+  ]
+}
+
+# Custom Dataset Class
+class UniversityDataset(Dataset):
+    def __init__(self, inputs, labels, tokenizer, label_encoder, max_len=128):
+        self.inputs = inputs
+        self.labels = label_encoder.transform(labels)
+        self.tokenizer = tokenizer
+        self.max_len = max_len
+
+    def __len__(self):
+        return len(self.inputs)
+
+    def __getitem__(self, idx):
+        input_text = str(self.inputs[idx])
+        label = self.labels[idx]
+
+        encoding = self.tokenizer.encode_plus(
+            input_text,
+            add_special_tokens=True,
+            max_length=self.max_len,
+            return_token_type_ids=False,
+            padding='max_length',
+            truncation=True,
+            return_attention_mask=True,
+            return_tensors='pt'
+        )
+
+        return {
+            'input_ids': encoding['input_ids'].flatten(),
+            'attention_mask': encoding['attention_mask'].flatten(),
+            'labels': torch.tensor(label, dtype=torch.long)
+        }
+
+# Prepare the dataset for training
+train_data = []
+unique_responses = []
+for query in data['user_queries']:
+    for university in data['universities']:
+        response = f"{university['name']} offers the following programs: {', '.join(university['programs'])}. Admission requirements include: {university['requirements']['FSc']}."
+        train_data.append((query['example'], response))
+        unique_responses.append(response)
+
+# Split data
+inputs, labels = zip(*train_data)
+
+# Encode labels
+label_encoder = LabelEncoder()
+label_encoder.fit(unique_responses)
+
+inputs_train, inputs_val, labels_train, labels_val = train_test_split(
+    inputs, labels, test_size=0.2, random_state=42
+)
+
+# Step 2: Model Preparation
+tokenizer = DistilBertTokenizer.from_pretrained('distilbert-base-uncased')
+model = DistilBertForSequenceClassification.from_pretrained(
+    'distilbert-base-uncased', 
+    num_labels=len(label_encoder.classes_)
+)
+
+# Create Datasets
+train_dataset = UniversityDataset(inputs_train, labels_train, tokenizer, label_encoder)
+val_dataset = UniversityDataset(inputs_val, labels_val, tokenizer, label_encoder)
+
+# DataLoaders
+train_loader = DataLoader(train_dataset, batch_size=8, shuffle=True)
+val_loader = DataLoader(val_dataset, batch_size=8)
+
+# Training Setup
+device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+model.to(device)
+optimizer = AdamW(model.parameters(), lr=2e-5)
+
+# Training Loop
+num_epochs = 3
+for epoch in range(num_epochs):
+    model.train()
+    total_loss = 0
+    for batch in train_loader:
+        optimizer.zero_grad()
+        input_ids = batch['input_ids'].to(device)
+        attention_mask = batch['attention_mask'].to(device)
+        labels = batch['labels'].to(device)
+
+        outputs = model(input_ids, attention_mask=attention_mask, labels=labels)
+        loss = outputs.loss
+        total_loss += loss.item()
+
+        loss.backward()
+        optimizer.step()
+
+    print(f'Epoch {epoch+1}/{num_epochs}, Loss: {total_loss/len(train_loader)}')
+
+# Save Model
+model.save_pretrained('./university_chatbot_model')
+tokenizer.save_pretrained('./university_chatbot_model')
+
+# Inference Function
+def predict(query):
+    model.eval()
+    with torch.no_grad():
+        inputs = tokenizer.encode_plus(
+            query,
+            add_special_tokens=True,
+            max_length=128,
+            return_token_type_ids=False,
+            padding='max_length',
+            truncation=True,
+            return_attention_mask=True,
+            return_tensors='pt'
+        )
+
+        input_ids = inputs['input_ids'].to(device)
+        attention_mask = inputs['attention_mask'].to(device)
+
+        outputs = model(input_ids, attention_mask=attention_mask)
+        _, predicted = torch.max(outputs.logits, 1)
+        
+        # Decode the predicted label
+        predicted_label = label_encoder.inverse_transform([predicted.item()])[0]
+        return predicted_label
+# Add this after training and saving the model
+import joblib
+joblib.dump(label_encoder, './university_chatbot_model/label_encoder.joblib')
+# Example usage
+user_query = "What programs are available?"
+response = predict(user_query)
+print(response)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+//--------------------------------------------------------------------------------------------------------------------
+
+import json
+import pandas as pd
+import torch
+from torch.utils.data import Dataset, DataLoader
+from transformers import BertTokenizer, BertModel
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import LabelEncoder
+
+# Load the existing data from the previous script
+data = {
+    "universities": [
+        {
+            "name": "COMSATS Institute of Information Technology",
+            "programs": [
+                "Bachelor of Science in Data Science",
+                "BS Computer Science",
+                "BS Software Engineering"
+            ],
+            "requirements": {
+                "FSc": "Minimum 60% marks in FSc (Pre-Engineering) or equivalent.",
+                "test": "COMSATS Entry Test or SAT scores."
+            },
+            "contact": {
+                "website": "https://www.comsats.edu.pk",
+                "phone": "+92-51-111-001-007"
+            },
+            "budget": "Medium",
+            "tier": "Mid"
+        },
+        {
+            "name": "National University of Sciences and Technology (NUST)",
+            "programs": [
+                "BS Computer Science",
+                "BS Software Engineering",
+                "BS Information Technology"
+            ],
+            "requirements": {
+                "FSc": "Minimum 60% marks in FSc (Pre-Engineering) or equivalent.",
+                "test": "NUST Entry Test (NET) or SAT scores."
+            },
+            "contact": {
+                "website": "https://www.nust.edu.pk",
+                "phone": "+92-51-9085100"
+            },
+            "budget": "High",
+            "tier": "Top"
+        },
+        {
+            "name": "International Islamic University Islamabad (IIUI)",
+            "programs": [
+                "BS Computer Science",
+                "BS Software Engineering"
+            ],
+            "requirements": {
+                "FSc": "Minimum 50% marks in FSc (Pre-Engineering) or equivalent.",
+                "test": "IIUI Entry Test."
+            },
+            "contact": {
+                "website": "https://www.iiu.edu.pk",
+                "phone": "+92-51-9019700"
+            },
+            "budget": "Low",
+            "tier": "Standard"
+        },
+        {
+            "name": "Bahria University",
+            "programs": [
+                "BS Computer Science",
+                "BS Software Engineering"
+            ],
+            "requirements": {
+                "FSc": "Minimum 60% marks in FSc (Pre-Engineering) or equivalent.",
+                "test": "Bahria University Entry Test."
+            },
+            "contact": {
+                "website": "https://bahria.edu.pk",
+                "phone": "+92-51-111-111-228"
+            },
+            "budget": "Medium",
+            "tier": "Mid"
+        },
+        {
+            "name": "University of Bolton Islamabad",
+            "programs": [
+                "BSc (Hons) Computing"
+            ],
+            "requirements": {
+                "FSc": "Minimum 60% marks in FSc (Pre-Engineering) or equivalent.",
+                "test": "University of Bolton Entry Test."
+            },
+            "contact": {
+                "website": "https://uobi.pk",
+                "phone": "+92-51-111-262-111"
+            },
+            "budget": "High",
+            "tier": "Top"
+        },
+        {
+            "name": "Pakistan Institute of Engineering and Applied Sciences (PIEAS)",
+            "programs": [
+                "BS Computer Science",
+                "BS Software Engineering"
+            ],
+            "requirements": {
+                "FSc": "Minimum 60% marks in FSc (Pre-Engineering) or equivalent.",
+                "test": "PIEAS Entry Test."
+            },
+            "contact": {
+                "website": "https://www.pieas.edu.pk",
+                "phone": "+92-51-9247000"
+            },
+            "budget": "Medium",
+            "tier": "Mid"
+        },
+        {
+            "name": "University of Engineering and Technology (UET) Islamabad",
+            "programs": [
+                "BS Computer Science",
+                "BS Software Engineering"
+            ],
+            "requirements": {
+                "FSc": "Minimum 60% marks in FSc (Pre-Engineering) or equivalent.",
+                "test": "UET Entry Test."
+            },
+            "contact": {
+                "website": "http://www.uet.edu.pk",
+                "phone": "+92-51-111-868-348"
+            },
+            "budget": "Low",
+            "tier": "Standard"
+        },
+        {
+            "name": "Capital University of Science and Technology (CUST)",
+            "programs": [
+                "BS Computer Science",
+                "BS Software Engineering"
+            ],
+            "requirements": {
+                "FSc": "Minimum 50% marks in FSc (Pre-Engineering) or equivalent.",
+                "test": "CUST Entry Test."
+            },
+            "contact": {
+                "website": "https://www.cust.edu.pk",
+                "phone": "+92-51-111-287-111"
+            },
+            "budget": "Medium",
+            "tier": "Mid"
+        },
+        {
+            "name": "University of Islamabad",
+            "programs": [
+                "BS Computer Science",
+                "BS Software Engineering"
+            ],
+            "requirements": {
+                "FSc": "Minimum 50% marks in FSc (Pre-Engineering) or equivalent."
+            },
+            "contact": {
+                "website": "http://www.ui.edu.pk",
+                "phone": "+92-51-486-2000"
+            },
+            "budget": "Low",
+            "tier": "Standard"
+        },
+        {
+            "name": "Shifa Tameer-e-Millat University",
+            "programs": [
+                "BS Computer Science"
+            ],
+            "requirements": {
+                "FSc": "Minimum 50% marks in FSc (Pre-Engineering) or equivalent."
+            },
+            "contact": {
+                "website": "https://www.stmu.edu.pk",
+                "phone": "+92-51-846-3000"
+            },
+            "budget": "Medium",
+            "tier": "Mid"
+        },
+        {
+            "name": "FAST National University",
+            "programs": [
+                "Computer Science", 
+                "Software Engineering", 
+                "Artificial Intelligence", 
+                "Information Technology"
+            ],
+            "requirements": {
+                "FSc": "Minimum 60% in Pre-Engineering or ICS"
+            },
+            "contact": {
+                "website": "https://www.nu.edu.pk",
+                "phone": "+92-51-111-222-111"
+            },
+            "budget": "High",
+            "tier": "Top"
+        },
+        {
+            "name": "Air University",
+            "programs": [
+                "Information Technology", 
+                "Computer Science", 
+                "Cyber Security", 
+                "Software Engineering"
+            ],
+            "requirements": {
+                "FSc": "Minimum 55% in Pre-Engineering"
+            },
+            "contact": {
+                "website": "https://www.air.edu.pk",
+                "phone": "+92-51-9260361"
+            },
+            "budget": "Medium",
+            "tier": "Mid"
+        },
+        {
+            "name": "NUML University",
+            "programs": [
+                "Information Technology", 
+                "Computer Science", 
+                "Artificial Intelligence", 
+                "Software Engineering"
+            ],
+            "requirements": {
+                "FSc": "Minimum 50% in any group"
+            },
+            "contact": {
+                "website": "https://www.numl.edu.pk",
+                "phone": "+92-51-9245101"
+            },
+            "budget": "Low",
+            "tier": "Standard"
+        }
+    ],
+    "user_queries": [
+        {
+            "query": "What programs are available?",
+            "example": "Can you tell me what computer-related programs are offered at universities in Islamabad?"
+        },
+        {
+            "query": "What are the admission criteria?",
+            "example": "What are the admission requirements for the BS Computer Science program at NUST?"
+        },
+        {
+            "query": "How can I apply?",
+            "example": "What is the application process for COMSATS Institute of Information Technology?"
+        },
+        {
+            "query": "Are there any scholarships available?",
+            "example": "Does Bahria University offer any scholarships for computer science students?"
+        },
+        {
+            "query": "What is the fee structure?",
+            "example": "How much is the tuition fee for the BS Software Engineering program at IIUI?"
+        },
+        {
+            "query": "What is the university life like?",
+            "example": "Can you describe the campus life at the National University of Sciences and Technology?"
+        },
+        {
+            "query": "What is the duration of the programs?",
+            "example": "How long does it take to complete a bachelor's degree in computer science at these universities?"
+        },
+        {
+            "query": "What are the career prospects after graduation?",
+            "example": "What kind of job opportunities can I expect after completing my degree in software engineering?"
+        }
+    ]
+}
+
+# Simple Subject Groups
+SUBJECT_GROUPS = [
+    "Pre-Engineering",
+    "Pre-Medical",
+    "ICS"
+]
+
+class UniversityDataset(Dataset):
+    def __init__(self, questions, answers, universities, tokenizer, max_len=128):
+        self.questions = questions
+        self.answers = answers
+        self.universities = universities
+        self.tokenizer = tokenizer
+        self.max_len = max_len
+        
+        # Encode universities
+        self.label_encoder = LabelEncoder()
+        self.encoded_universities = self.label_encoder.fit_transform(universities)
+    
+    def __len__(self):
+        return len(self.questions)
+    
+    def __getitem__(self, idx):
+        # Tokenize question and answer
+        encoding = self.tokenizer.encode_plus(
+            self.questions[idx],
+            self.answers[idx],
+            add_special_tokens=True,
+            max_length=self.max_len,
+            padding='max_length',
+            truncation=True,
+            return_tensors='pt'
+        )
+        
+        return {
+            'input_ids': encoding['input_ids'].flatten(),
+            'attention_mask': encoding['attention_mask'].flatten(),
+            'university_label': torch.tensor(self.encoded_universities[idx], dtype=torch.long)
+        }
+
+class UniversityPredictor(torch.nn.Module):
+    def __init__(self, bert_model, num_universities):
+        super(UniversityPredictor, self).__init__()
+        self.bert = bert_model
+        self.dropout = torch.nn.Dropout(0.3)
+        self.classifier = torch.nn.Linear(self.bert.config.hidden_size, num_universities)
+    
+    def forward(self, input_ids, attention_mask):
+        # Get BERT embeddings
+        outputs = self.bert(
+            input_ids=input_ids, 
+            attention_mask=attention_mask
+        )
+        
+        # Use the [CLS] token representation
+        pooled_output = outputs.pooler_output
+        
+        # Dropout and classification
+        x = self.dropout(pooled_output)
+        logits = self.classifier(x)
+        
+        return logits
+
+class UniversityRecommendationModel:
+    def __init__(self, data):
+        # Prepare device
+        self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+        
+        # Prepare tokenizer and BERT model
+        self.tokenizer = BertTokenizer.from_pretrained('bert-base-uncased')
+        bert_model = BertModel.from_pretrained('bert-base-uncased')
+        
+        # Prepare training data for ALL university programs
+        questions = []
+        answers = []
+        universities = []
+        
+        # Generate training data from ALL universities and their programs
+        for uni in data['universities']:
+            for program in uni['programs']:
+                # Create diverse training examples for each program
+                training_variations = [
+                    f"What programs does {uni['name']} offer?",
+                    f"Tell me about {program} at {uni['name']}",
+                    f"I'm interested in studying {program}",
+                    f"Describe the {program} program at {uni['name']}",
+                    f"What are the details of {program} in {uni['name']}?"
+                ]
+                
+                answers_variations = [
+                    f"{uni['name']} offers {program}",
+                    f"{program} is a specialized program at {uni['name']} with requirements: {uni['requirements']['FSc']}",
+                    f"The {program} program at {uni['name']} is an excellent choice for students",
+                    f"Learn more about {program} at {uni['name']} which has specific FSc requirements: {uni['requirements']['FSc']}",
+                    f"{uni['name']} provides a comprehensive {program} program"
+                ]
+                
+                # Extend training data
+                for variation, answer_var in zip(training_variations, answers_variations):
+                    questions.append(variation)
+                    answers.append(answer_var)
+                    universities.append(uni['name'])
+        
+        # Add existing user queries if available
+        if 'user_queries' in data:
+            for query in data['user_queries']:
+                questions.append(query.get('example', ''))
+                answers.append(query.get('answer', ''))
+                
+                # Match to a university based on program content
+                matched_uni = next((uni['name'] for uni in data['universities'] 
+                                    if any(prog.lower() in query.get('example', '').lower() 
+                                           for prog in uni['programs'])), 
+                                   data['universities'][0]['name'])
+                universities.append(matched_uni)
+        
+        # Add synthetic interest-based queries
+        interest_queries = [
+            "I want to protect people from cyber threats",
+            "I'm passionate about developing software",
+            "I want to create intelligent systems",
+            "I'm interested in analyzing big data",
+            "I want to design computer networks"
+        ]
+        
+        interest_answers = [
+            "Cybersecurity and Network Security programs are perfect for protecting people",
+            "Software Engineering offers great opportunities for software development",
+            "Artificial Intelligence is key to creating intelligent systems",
+            "Data Science provides skills for big data analysis",
+            "Network Engineering focuses on designing and managing computer networks"
+        ]
+        
+        # Extend training data with interest-based queries
+        for query, answer in zip(interest_queries, interest_answers):
+            questions.append(query)
+            answers.append(answer)
+            
+            # Match to a university based on program keywords
+            matched_uni = next((uni['name'] for uni in data['universities'] 
+                                if any(prog.lower() in answer.lower() 
+                                       for prog in uni['programs'])), 
+                               data['universities'][0]['name'])
+            universities.append(matched_uni)
+        
+        # Ensure consistent length and remove empty entries
+        combined_data = list(zip(questions, answers, universities))
+        combined_data = [
+            (q, a, u) for q, a, u in combined_data 
+            if q.strip() and a.strip() and u.strip()
+        ]
+        
+        # Unzip the data
+        questions, answers, universities = zip(*combined_data)
+        
+        # Split data
+        (train_questions, val_questions, 
+         train_answers, val_answers, 
+         train_universities, val_universities) = train_test_split(
+            questions, answers, universities, 
+            test_size=0.2, random_state=42
+        )
+        
+        # Create datasets
+        train_dataset = UniversityDataset(
+            train_questions, train_answers, train_universities, 
+            self.tokenizer
+        )
+        val_dataset = UniversityDataset(
+            val_questions, val_answers, val_universities, 
+            self.tokenizer
+        )
+        
+        # Create dataloaders
+        self.train_loader = DataLoader(train_dataset, batch_size=16, shuffle=True)
+        self.val_loader = DataLoader(val_dataset, batch_size=16)
+        
+        # Initialize model
+        self.model = UniversityPredictor(
+            bert_model, 
+            num_universities=len(set(universities))
+        ).to(self.device)
+        
+        # Prepare optimizer and loss
+        self.optimizer = torch.optim.Adam(self.model.parameters(), lr=2e-5)
+        self.loss_fn = torch.nn.CrossEntropyLoss()
+        
+        # Train the model
+        self.train_model()
+        
+        # Store label encoder for inverse transform
+        self.label_encoder = train_dataset.label_encoder
+    
+    def train_model(self, epochs=5):
+        self.model.train()
+        for epoch in range(epochs):
+            total_loss = 0
+            for batch in self.train_loader:
+                # Move to device
+                input_ids = batch['input_ids'].to(self.device)
+                attention_mask = batch['attention_mask'].to(self.device)
+                labels = batch['university_label'].to(self.device)
+                
+                # Zero gradients
+                self.optimizer.zero_grad()
+                
+                # Forward pass
+                outputs = self.model(input_ids, attention_mask)
+                
+                # Compute loss
+                loss = self.loss_fn(outputs, labels)
+                total_loss += loss.item()
+                
+                # Backward pass
+                loss.backward()
+                self.optimizer.step()
+            
+            print(f'Epoch {epoch+1}, Loss: {total_loss/len(self.train_loader)}')
+    
+    def predict_university(self, question, answer):
+        self.model.eval()
+        with torch.no_grad():
+            # Tokenize input
+            encoding = self.tokenizer.encode_plus(
+                question,
+                answer,
+                add_special_tokens=True,
+                max_length=128,
+                padding='max_length',
+                truncation=True,
+                return_tensors='pt'
+            )
+            
+            # Move to device
+            input_ids = encoding['input_ids'].to(self.device)
+            attention_mask = encoding['attention_mask'].to(self.device)
+            
+            # Predict
+            outputs = self.model(input_ids, attention_mask)
+            _, predicted = torch.max(outputs, 1)
+            
+            # Inverse transform to get university name
+            predicted_university = self.label_encoder.inverse_transform(predicted.cpu().numpy())[0]
+            
+            return predicted_university
+
+class UniversityRecommendationChatbot:
+    def __init__(self, data):
+        self.universities = data['universities']
+        self.recommendation_model = UniversityRecommendationModel(data)
+        self.user_profile = {
+            "fsc_subject_group": None,
+            "fsc_marks": None,
+            "interests": None,
+            "budget": None,
+            "recommended_universities": []
+        }
+    
+    def ask_budget(self):
+        print("\nWhat is your budget for university education?")
+        print("1. Low Budget")
+        print("2. Medium Budget")
+        print("3. High Budget")
+        
+        budget_map = {
+            '1': 'Low',
+            '2': 'Medium',
+            '3': 'High'
+        }
+        
+        while True:
+            choice = input("Enter the number corresponding to your budget: ").strip()
+            
+            if choice in budget_map:
+                self.user_profile['budget'] = budget_map[choice]
+                break
+            else:
+                print("Invalid input. Please enter 1, 2, or 3.")
+        
+        self.recommend_universities()
+    
+    def recommend_universities(self):
+        print("\n--- University Recommendations ---")
+        
+        # Determine recommendation strategy based on marks and budget
+        recommended = []
+        
+        # Categorize universities by performance tier and budget
+        top_universities = [
+            uni for uni in self.universities 
+            if uni['tier'] == 'Top' and 
+               self.user_profile['budget'] == uni['budget']
+        ]
+        
+        mid_universities = [
+            uni for uni in self.universities 
+            if uni['tier'] == 'Mid' and 
+               self.user_profile['budget'] == uni['budget']
+        ]
+        
+        standard_universities = [
+            uni for uni in self.universities 
+            if uni['tier'] == 'Standard' and 
+               self.user_profile['budget'] == uni['budget']
+        ]
+        
+        # If no universities match exact budget, expand search
+        if not (top_universities or mid_universities or standard_universities):
+            # Fallback to performance-based recommendations
+            top_universities = [
+                uni for uni in self.universities 
+                if uni['tier'] == 'Top' and 
+                   self.user_profile['fsc_marks'] >= 70
+            ]
+            
+            mid_universities = [
+                uni for uni in self.universities 
+                if uni['tier'] == 'Mid' and 
+                   (50 <= self.user_profile['fsc_marks'] < 70)
+            ]
+            
+            standard_universities = [
+                uni for uni in self.universities 
+                if uni['tier'] == 'Standard' and 
+                   self.user_profile['fsc_marks'] < 50
+            ]
+        
+        # Combine recommendations
+        all_recommendations = top_universities + mid_universities + standard_universities
+        
+        # Filter by subject group and interests
+        filtered_recommendations = []
+        for uni in all_recommendations:
+            # Check marks requirement
+            try:
+                marks_requirement = float(uni['requirements']['FSc'].split()[1].rstrip('%'))
+            except:
+                marks_requirement = 50
+            
+            # Check if marks meet minimum requirement
+            if self.user_profile['fsc_marks'] >= marks_requirement:
+                # Check if user's interests match any programs
+                matching_programs = [
+                    prog for prog in uni['programs'] 
+                    if any(interest.lower() in prog.lower() for interest in self.user_profile['interests'].split())
+                ]
+                
+                # If no direct match, check subject group relevance
+                if not matching_programs:
+                    # Simple subject group matching
+                    if self.user_profile['fsc_subject_group'] == 'Pre-Engineering':
+                        subject_group_programs = [
+                            prog for prog in uni['programs']
+                            if any(field in ['Engineering', 'Computer', 'Technology'] for field in prog.split())
+                        ]
+                    elif self.user_profile['fsc_subject_group'] == 'Pre-Medical':
+                        subject_group_programs = [
+                            prog for prog in uni['programs']
+                            if any(field in ['Medical', 'Health', 'Biology'] for field in prog.split())
+                        ]
+                    elif self.user_profile['fsc_subject_group'] == 'ICS':
+                        subject_group_programs = [
+                            prog for prog in uni['programs']
+                            if any(field in ['Computer', 'Information', 'Technology', 'Science'] for field in prog.split())
+                        ]
+                    else:
+                        subject_group_programs = []
+                    
+                    matching_programs = subject_group_programs
+                
+                # Add to recommendations if there are matching programs
+                if matching_programs:
+                    filtered_recommendations.append({
+                        'name': uni['name'],
+                        'programs': matching_programs,
+                        'contact': uni['contact'],
+                        'budget': uni['budget'],
+                        'tier': uni['tier']
+                    })
+        
+        # Limit to top 3 recommendations
+        recommended = filtered_recommendations[:3]
+        
+        # Display recommendations
+        if recommended:
+            print("\nBased on your profile, here are your top university recommendations:")
+            for i, uni in enumerate(recommended, 1):
+                print(f"\n{i}. {uni['name']} ({uni['tier']} Tier, {uni['budget']} Budget)")
+                print("   Recommended Programs:")
+                for prog in uni['programs']:
+                    print(f"   - {prog}")
+                print(f"   Website: {uni['contact']['website']}")
+                print(f"   Phone: {uni['contact']['phone']}")
+        else:
+            print("\nSorry, we couldn't find universities matching your exact profile.")
+            print("Consider broadening your interests or checking your marks.")
+        
+        self.user_profile['recommended_universities'] = recommended
+
+    def start_conversation(self):
+        print("Welcome to the University Recommendation Chatbot!")
+        print("Let's find the perfect university for you.")
+        self.ask_fsc_subject_group()
+    
+    def ask_fsc_subject_group(self):
+        print("\nWhich FSc subject group are you from?")
+        for i, group in enumerate(SUBJECT_GROUPS, 1):
+            print(f"{i}. {group}")
+        
+        while True:
+            choice = input("Enter the number or name of your subject group: ").strip().lower()
+            
+            # Map numeric input to group names
+            group_map = {
+                '1': 'Pre-Engineering',
+                '2': 'Pre-Medical',
+                '3': 'ICS'
+            }
+            
+            # Normalize input
+            if choice in group_map:
+                choice = group_map[choice]
+            
+            # Check if input matches a subject group
+            if choice.replace('-', ' ').title() in [group.replace('-', ' ').title() for group in SUBJECT_GROUPS]:
+                self.user_profile['fsc_subject_group'] = choice.replace('-', ' ').title()
+                break
+            else:
+                print("Invalid input. Please enter a valid subject group.")
+        
+        self.ask_fsc_marks()
+    
+    def ask_fsc_marks(self):
+        while True:
+            try:
+                marks = input("\nWhat are your FSc marks (in percentage)? ").strip()
+                marks = float(marks)
+                
+                if 0 <= marks <= 100:
+                    self.user_profile['fsc_marks'] = marks
+                    break
+                else:
+                    print("Marks should be between 0 and 100.")
+            except ValueError:
+                print("Please enter a valid number.")
+        
+        self.ask_interests()
+    
+    def ask_interests(self):
+        print("\nTell me about your interests and career goals.")
+        print("For example: 'I want to study computer programming' or 'I'm interested in medical research'")
+        
+        interests = input("Your interests: ").strip()
+        self.user_profile['interests'] = interests
+        
+        self.ask_budget()
+    
+def main():
+    chatbot = UniversityRecommendationChatbot(data)
+    chatbot.start_conversation()
+
+if __name__ == "__main__":
+    main()
+
+
+
+
+
+    /////////////////////////////////////////////////////////////////////////////////////////
+
+
+
+
+    import json
+import pandas as pd
+import torch
+from torch.utils.data import Dataset, DataLoader
+from transformers import BertTokenizer, BertModel
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import LabelEncoder
+import os
+import torch.nn as nn
+import torch.optim as optim
+import joblib
+
+# Load the existing data from the previous script
+data = {
+    "universities": [
+        {
+            "name": "COMSATS Institute of Information Technology",
+            "programs": [
+                "Bachelor of Science in Data Science",
+                "BS Computer Science",
+                "BS Software Engineering"
+            ],
+            "requirements": {
+                "FSc": "Minimum 60% marks in FSc (Pre-Engineering) or equivalent.",
+                "test": "COMSATS Entry Test or SAT scores."
+            },
+            "contact": {
+                "website": "https://www.comsats.edu.pk",
+                "phone": "+92-51-111-001-007"
+            },
+            "budget": "Medium",
+            "tier": "Mid"
+        },
+        {
+            "name": "National University of Sciences and Technology (NUST)",
+            "programs": [
+                "BS Computer Science",
+                "BS Software Engineering",
+                "BS Information Technology"
+            ],
+            "requirements": {
+                "FSc": "Minimum 60% marks in FSc (Pre-Engineering) or equivalent.",
+                "test": "NUST Entry Test (NET) or SAT scores."
+            },
+            "contact": {
+                "website": "https://www.nust.edu.pk",
+                "phone": "+92-51-9085100"
+            },
+            "budget": "High",
+            "tier": "Top"
+        },
+        {
+            "name": "International Islamic University Islamabad (IIUI)",
+            "programs": [
+                "BS Computer Science",
+                "BS Software Engineering"
+            ],
+            "requirements": {
+                "FSc": "Minimum 50% marks in FSc (Pre-Engineering) or equivalent.",
+                "test": "IIUI Entry Test."
+            },
+            "contact": {
+                "website": "https://www.iiu.edu.pk",
+                "phone": "+92-51-9019700"
+            },
+            "budget": "Low",
+            "tier": "Standard"
+        },
+        {
+            "name": "Bahria University",
+            "programs": [
+                "BS Computer Science",
+                "BS Software Engineering"
+            ],
+            "requirements": {
+                "FSc": "Minimum 60% marks in FSc (Pre-Engineering) or equivalent.",
+                "test": "Bahria University Entry Test."
+            },
+            "contact": {
+                "website": "https://bahria.edu.pk",
+                "phone": "+92-51-111-111-228"
+            },
+            "budget": "Medium",
+            "tier": "Mid"
+        },
+        {
+            "name": "University of Bolton Islamabad",
+            "programs": [
+                "BSc (Hons) Computing"
+            ],
+            "requirements": {
+                "FSc": "Minimum 60% marks in FSc (Pre-Engineering) or equivalent.",
+                "test": "University of Bolton Entry Test."
+            },
+            "contact": {
+                "website": "https://uobi.pk",
+                "phone": "+92-51-111-262-111"
+            },
+            "budget": "High",
+            "tier": "Top"
+        },
+        {
+            "name": "Pakistan Institute of Engineering and Applied Sciences (PIEAS)",
+            "programs": [
+                "BS Computer Science",
+                "BS Software Engineering"
+            ],
+            "requirements": {
+                "FSc": "Minimum 60% marks in FSc (Pre-Engineering) or equivalent.",
+                "test": "PIEAS Entry Test."
+            },
+            "contact": {
+                "website": "https://www.pieas.edu.pk",
+                "phone": "+92-51-9247000"
+            },
+            "budget": "Medium",
+            "tier": "Mid"
+        },
+        {
+            "name": "University of Engineering and Technology (UET) Islamabad",
+            "programs": [
+                "BS Computer Science",
+                "BS Software Engineering"
+            ],
+            "requirements": {
+                "FSc": "Minimum 60% marks in FSc (Pre-Engineering) or equivalent.",
+                "test": "UET Entry Test."
+            },
+            "contact": {
+                "website": "http://www.uet.edu.pk",
+                "phone": "+92-51-111-868-348"
+            },
+            "budget": "Low",
+            "tier": "Standard"
+        },
+        {
+            "name": "Capital University of Science and Technology (CUST)",
+            "programs": [
+                "BS Computer Science",
+                "BS Software Engineering"
+            ],
+            "requirements": {
+                "FSc": "Minimum 50% marks in FSc (Pre-Engineering) or equivalent.",
+                "test": "CUST Entry Test."
+            },
+            "contact": {
+                "website": "https://www.cust.edu.pk",
+                "phone": "+92-51-111-287-111"
+            },
+            "budget": "Medium",
+            "tier": "Mid"
+        },
+        {
+            "name": "University of Islamabad",
+            "programs": [
+                "BS Computer Science",
+                "BS Software Engineering"
+            ],
+            "requirements": {
+                "FSc": "Minimum 50% marks in FSc (Pre-Engineering) or equivalent."
+            },
+            "contact": {
+                "website": "http://www.ui.edu.pk",
+                "phone": "+92-51-486-2000"
+            },
+            "budget": "Low",
+            "tier": "Standard"
+        },
+        {
+            "name": "Shifa Tameer-e-Millat University",
+            "programs": [
+                "BS Computer Science"
+            ],
+            "requirements": {
+                "FSc": "Minimum 50% marks in FSc (Pre-Engineering) or equivalent."
+            },
+            "contact": {
+                "website": "https://www.stmu.edu.pk",
+                "phone": "+92-51-846-3000"
+            },
+            "budget": "Medium",
+            "tier": "Mid"
+        },
+        {
+            "name": "FAST National University",
+            "programs": [
+                "Computer Science", 
+                "Software Engineering", 
+                "Artificial Intelligence", 
+                "Information Technology"
+            ],
+            "requirements": {
+                "FSc": "Minimum 60% in Pre-Engineering or ICS"
+            },
+            "contact": {
+                "website": "https://www.nu.edu.pk",
+                "phone": "+92-51-111-222-111"
+            },
+            "budget": "High",
+            "tier": "Top"
+        },
+        {
+            "name": "Air University",
+            "programs": [
+                "Information Technology", 
+                "Computer Science", 
+                "Cyber Security", 
+                "Software Engineering"
+            ],
+            "requirements": {
+                "FSc": "Minimum 55% in Pre-Engineering"
+            },
+            "contact": {
+                "website": "https://www.air.edu.pk",
+                "phone": "+92-51-9260361"
+            },
+            "budget": "Medium",
+            "tier": "Mid"
+        },
+        {
+            "name": "NUML University",
+            "programs": [
+                "Information Technology", 
+                "Computer Science", 
+                "Artificial Intelligence", 
+                "Software Engineering"
+            ],
+            "requirements": {
+                "FSc": "Minimum 50% in any group"
+            },
+            "contact": {
+                "website": "https://www.numl.edu.pk",
+                "phone": "+92-51-9245101"
+            },
+            "budget": "Low",
+            "tier": "Standard"
+        }
+    ],
+    "user_queries": [
+        {
+            "query": "What programs are available?",
+            "example": "Can you tell me what computer-related programs are offered at universities in Islamabad?"
+        },
+        {
+            "query": "What are the admission criteria?",
+            "example": "What are the admission requirements for the BS Computer Science program at NUST?"
+        },
+        {
+            "query": "How can I apply?",
+            "example": "What is the application process for COMSATS Institute of Information Technology?"
+        },
+        {
+            "query": "Are there any scholarships available?",
+            "example": "Does Bahria University offer any scholarships for computer science students?"
+        },
+        {
+            "query": "What is the fee structure?",
+            "example": "How much is the tuition fee for the BS Software Engineering program at IIUI?"
+        },
+        {
+            "query": "What is the university life like?",
+            "example": "Can you describe the campus life at the National University of Sciences and Technology?"
+        },
+        {
+            "query": "What is the duration of the programs?",
+            "example": "How long does it take to complete a bachelor's degree in computer science at these universities?"
+        },
+        {
+            "query": "What are the career prospects after graduation?",
+            "example": "What kind of job opportunities can I expect after completing my degree in software engineering?"
+        }
+    ],
+    "career_paths": {
+        "Software Development & Engineering": {
+            "description": "Focuses on creating applications, websites, and software solutions.",
+            "potential_jobs": [
+                "Software Engineer",
+                "Web Developer", 
+                "Mobile App Developer",
+                "Full-Stack Developer",
+                "Software Architect"
+            ],
+            "average_salary": "70,000 - 150,000 PKR/month"
+        },
+        "Artificial Intelligence & Machine Learning": {
+            "description": "Involves creating intelligent systems and teaching computers to learn.",
+            "potential_jobs": [
+                "AI Engineer",
+                "Machine Learning Specialist",
+                "Data Scientist", 
+                "AI Research Scientist",
+                "Natural Language Processing Engineer"
+            ],
+            "average_salary": "80,000 - 180,000 PKR/month"
+        },
+        "Cybersecurity & Ethical Hacking": {
+            "description": "Focuses on protecting digital systems and networks from cyber threats.",
+            "potential_jobs": [
+                "Cybersecurity Analyst",
+                "Ethical Hacker",
+                "Information Security Specialist",
+                "Network Security Engineer", 
+                "Penetration Tester"
+            ],
+            "average_salary": "75,000 - 160,000 PKR/month"
+        },
+        "Data Science & Analytics": {
+            "description": "Involves analyzing complex data to derive insights and make predictions.",
+            "potential_jobs": [
+                "Data Analyst",
+                "Business Intelligence Analyst",
+                "Data Scientist",
+                "Big Data Engineer",
+                "Data Visualization Specialist"
+            ],
+            "average_salary": "65,000 - 140,000 PKR/month"
+        },
+        "UI/UX Design & Web Development": {
+            "description": "Combines creativity with technology to design user-friendly interfaces.",
+            "potential_jobs": [
+                "UI/UX Designer",
+                "Graphic Designer",
+                "Front-End Developer",
+                "Interaction Designer",
+                "User Experience Researcher"
+            ],
+            "average_salary": "60,000 - 130,000 PKR/month"
+        },
+        "Robotics & IoT": {
+            "description": "Focuses on creating smart devices and automated systems.",
+            "potential_jobs": [
+                "Robotics Engineer",
+                "IoT Solutions Architect",
+                "Embedded Systems Engineer",
+                "Automation Specialist",
+                "Smart Device Developer"
+            ],
+            "average_salary": "70,000 - 160,000 PKR/month"
+        }
+    }
+}
+
+# Simple Subject Groups
+SUBJECT_GROUPS = [
+    "Pre-Engineering",
+    "Pre-Medical",
+    "ICS"
+]
+
+class UniversityDataset(Dataset):
+    def __init__(self, questions, answers, universities, tokenizer, max_len=128):
+        self.questions = questions
+        self.answers = answers
+        self.universities = universities
+        self.tokenizer = tokenizer
+        self.max_len = max_len
+        
+        # Encode universities
+        self.label_encoder = LabelEncoder()
+        self.encoded_universities = self.label_encoder.fit_transform(universities)
+    
+    def __len__(self):
+        return len(self.questions)
+    
+    def __getitem__(self, idx):
+        # Tokenize question and answer
+        encoding = self.tokenizer.encode_plus(
+            self.questions[idx],
+            self.answers[idx],
+            add_special_tokens=True,
+            max_length=self.max_len,
+            padding='max_length',
+            truncation=True,
+            return_tensors='pt'
+        )
+        
+        return {
+            'input_ids': encoding['input_ids'].flatten(),
+            'attention_mask': encoding['attention_mask'].flatten(),
+            'university_label': torch.tensor(self.encoded_universities[idx], dtype=torch.long)
+        }
+
+class UniversityPredictor(torch.nn.Module):
+    def __init__(self, bert_model, num_universities):
+        super(UniversityPredictor, self).__init__()
+        self.bert = bert_model
+        self.dropout = torch.nn.Dropout(0.3)
+        self.classifier = torch.nn.Linear(self.bert.config.hidden_size, num_universities)
+    
+    def forward(self, input_ids, attention_mask):
+        # Get BERT embeddings
+        outputs = self.bert(
+            input_ids=input_ids, 
+            attention_mask=attention_mask
+        )
+        
+        # Use the [CLS] token representation
+        pooled_output = outputs.pooler_output
+        
+        # Dropout and classification
+        x = self.dropout(pooled_output)
+        logits = self.classifier(x)
+        
+        return logits
+
+class UniversityModelTrainer:
+    def __init__(self, data, model_save_dir='university_chatbot_model'):
+        """
+        Initialize the model trainer with university data
+        
+        Args:
+            data (dict): Dictionary containing university and training data
+            model_save_dir (str): Directory to save trained models
+        """
+        # Create model save directory if it doesn't exist
+        self.model_save_dir = model_save_dir
+        os.makedirs(self.model_save_dir, exist_ok=True)
+        
+        # Prepare device
+        self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+        
+        # Prepare tokenizer and BERT model
+        self.tokenizer = BertTokenizer.from_pretrained('bert-base-uncased')
+        self.bert_model = BertModel.from_pretrained('bert-base-uncased')
+        
+        # Prepare training data
+        self.data = data
+        self.prepare_training_data()
+    
+    def prepare_training_data(self):
+        """
+        Prepare comprehensive training data from university information
+        """
+        questions = []
+        answers = []
+        universities = []
+        
+        # Generate training data from universities
+        for uni in self.data['universities']:
+            for program in uni['programs']:
+                # Create diverse training examples
+                training_variations = [
+                    f"What programs does {uni['name']} offer?",
+                    f"Tell me about {program} at {uni['name']}",
+                    f"I'm interested in studying {program}",
+                    f"Describe the {program} program at {uni['name']}",
+                ]
+                
+                answers_variations = [
+                    f"{uni['name']} offers {program}",
+                    f"{program} is a specialized program at {uni['name']} with requirements: {uni['requirements']['FSc']}",
+                    f"The {program} program at {uni['name']} is an excellent choice for students",
+                    f"Learn more about {program} at {uni['name']} which has specific FSc requirements: {uni['requirements']['FSc']}",
+                ]
+                
+                # Extend training data
+                questions.extend(training_variations)
+                answers.extend(answers_variations)
+                universities.extend([uni['name']] * len(training_variations))
+        
+        # Prepare data for training
+        self.train_questions, self.val_questions, \
+        self.train_answers, self.val_answers, \
+        self.train_universities, self.val_universities = train_test_split(
+            questions, answers, universities, 
+            test_size=0.2, random_state=42
+        )
+    
+    def create_dataset(self, questions, answers, universities):
+        """
+        Create a dataset for training and validation
+        
+        Args:
+            questions (list): List of input questions
+            answers (list): List of corresponding answers
+            universities (list): List of corresponding universities
+        
+        Returns:
+            Dataset: Prepared PyTorch dataset
+        """
+        # Tokenize inputs
+        input_encodings = self.tokenizer(
+            questions, 
+            truncation=True, 
+            padding=True, 
+            max_length=128, 
+            return_tensors='pt'
+        )
+        
+        # Encode universities
+        label_encoder = LabelEncoder()
+        university_labels = label_encoder.fit_transform(universities)
+        
+        return {
+            'input_ids': input_encodings['input_ids'],
+            'attention_mask': input_encodings['attention_mask'],
+            'labels': torch.tensor(university_labels, dtype=torch.long)
+        }
+    
+    def train_model(self, epochs=10):
+        """
+        Train the university recommendation model
+        
+        Args:
+            epochs (int): Number of training epochs
+        """
+        # Prepare training and validation datasets
+        train_dataset = self.create_dataset(
+            self.train_questions, 
+            self.train_answers, 
+            self.train_universities
+        )
+        val_dataset = self.create_dataset(
+            self.val_questions, 
+            self.val_answers, 
+            self.val_universities
+        )
+        
+        # Create model
+        model = UniversityPredictor(
+            self.bert_model, 
+            num_universities=len(set(self.train_universities))
+        ).to(self.device)
+        
+        # Prepare optimizer and loss
+        optimizer = optim.Adam(model.parameters(), lr=2e-5)
+        loss_fn = nn.CrossEntropyLoss()
+        
+        # Training loop
+        model.train()
+        for epoch in range(epochs):
+            # Move data to device
+            input_ids = train_dataset['input_ids'].to(self.device)
+            attention_mask = train_dataset['attention_mask'].to(self.device)
+            labels = train_dataset['labels'].to(self.device)
+            
+            # Zero gradients
+            optimizer.zero_grad()
+            
+            # Forward pass
+            outputs = model(input_ids, attention_mask)
+            
+            # Compute loss
+            loss = loss_fn(outputs, labels)
+            
+            # Backward pass
+            loss.backward()
+            optimizer.step()
+            
+            print(f'Epoch {epoch+1}/{epochs}, Loss: {loss.item():.4f}')
+        
+        # Save trained model and tokenizer
+        self.save_model(model)
+    
+    def save_model(self, model):
+        """
+        Save the trained model and related artifacts
+        
+        Args:
+            model (nn.Module): Trained PyTorch model
+        """
+        # Save PyTorch model
+        model_path = os.path.join(self.model_save_dir, 'university_model.pth')
+        torch.save(model.state_dict(), model_path)
+        
+        # Save tokenizer
+        tokenizer_path = os.path.join(self.model_save_dir, 'tokenizer')
+        self.tokenizer.save_pretrained(tokenizer_path)
+        
+        # Save BERT model
+        bert_path = os.path.join(self.model_save_dir, 'bert_model')
+        self.bert_model.save_pretrained(bert_path)
+        
+        print(f"Model saved to {self.model_save_dir}")
+    
+    def load_model(self):
+        """
+        Load a previously trained model
+        
+        Returns:
+            tuple: Loaded model, tokenizer, and BERT model
+        """
+        try:
+            # Load tokenizer
+            tokenizer = BertTokenizer.from_pretrained(
+                os.path.join(self.model_save_dir, 'tokenizer')
+            )
+            
+            # Load BERT model
+            bert_model = BertModel.from_pretrained(
+                os.path.join(self.model_save_dir, 'bert_model')
+            )
+            
+            # Create model instance
+            model = UniversityPredictor(
+                bert_model, 
+                num_universities=len(set(self.train_universities))
+            )
+            
+            # Load model state
+            model_path = os.path.join(self.model_save_dir, 'university_model.pth')
+            model.load_state_dict(torch.load(model_path))
+            model.eval()  # Set to evaluation mode
+            
+            return model, tokenizer, bert_model
+        
+        except Exception as e:
+            print(f"Error loading model: {e}")
+            return None, None, None
+
+class UniversityRecommendationChatbot:
+    def __init__(self, data):
+        self.data = data
+        self.universities = data['universities']
+        
+        # Initialize model trainer
+        self.model_trainer = UniversityModelTrainer(data)
+        
+        # Train and save model
+        self.model_trainer.train_model()
+        
+        # Load the trained model
+        self.model, self.tokenizer, self.bert_model = self.model_trainer.load_model()
+        
+        # Initialize user profile
+        self.user_profile = {
+            "fsc_subject_group": None,
+            "fsc_marks": None,
+            "interests": None,
+            "budget": None,
+            "recommended_universities": []
+        }
+    
+    def interactive_chat(self):
+        """
+        Interactive chatbot interface for university recommendations
+        """
+        print("Welcome to the University Recommendation Chatbot!")
+        
+        # Conduct interest assessment
+        interest_assessment = InterestAssessmentChatbot(data)
+        interest_assessment.conduct_interest_assessment()
+        
+        # Option to continue or exit
+        while True:
+            print("\nDo you want to:")
+            print("1. Get more details")
+            print("2. Start over")
+            print("3. Exit")
+            
+            choice = input("Enter your choice (1/2/3): ").strip()
+            
+            if choice == '1':
+                interest_assessment.provide_more_details()
+            elif choice == '2':
+                self.interactive_chat()
+            elif choice == '3':
+                print("Thank you for using the University Recommendation Chatbot!")
+                break
+    
+    def provide_more_details(self):
+        """
+        Provide additional details about recommended universities
+        """
+        if not self.user_profile['recommended_universities']:
+            print("No universities to show details for.")
+            return
+        
+        print("\nDetailed University Information:")
+        for i, uni in enumerate(self.user_profile['recommended_universities'], 1):
+            print(f"\n{i}. {uni['name']}")
+            print("   Programs:")
+            for prog in uni['programs']:
+                print(f"   - {prog}")
+            print(f"   Website: {uni['contact']['website']}")
+            print(f"   Phone: {uni['contact']['phone']}")
+            print(f"   Budget: {uni['budget']} | Tier: {uni['tier']}")
+
+class InterestAssessmentChatbot(UniversityRecommendationChatbot):
+    def __init__(self, data):
+        super().__init__(data)
+        self.assessment_results = {
+            'interests': [],
+            'learning_style': None,
+            'career_preferences': [],
+            'recommended_fields': [],
+            'recommended_universities': []
+        }
+    
+    def conduct_interest_assessment(self):
+        """
+        Comprehensive interest assessment questionnaire
+        """
+        print("\n--- Computer Science Interest Assessment ---")
+        print("Answer the following questions to help us understand your interests and potential career paths.")
+        
+        # 1. Understanding Student's Interests
+        print("\n1. Technology Curiosity")
+        tech_curiosity = self.multiple_choice_question(
+            "Have you ever thought about how computers, apps, and websites work?",
+            [
+                "Yes, I am curious about how technology works", 
+                "No, but I use them a lot", 
+                "Not really, I just enjoy using them"
+            ]
+        )
+        
+        print("\n2. Problem-Solving Aptitude")
+        problem_solving = self.multiple_choice_question(
+            "Do you enjoy solving puzzles, logical problems, or brain teasers?",
+            [
+                "Yes, I love challenges", 
+                "Sometimes, if they are interesting", 
+                "No, I prefer other types of activities"
+            ]
+        )
+        
+        print("\n3. Mathematical Inclination")
+        math_interest = self.multiple_choice_question(
+            "Do you like working with numbers and mathematics?",
+            [
+                "Yes, I enjoy math and problem-solving", 
+                "I am okay with math, but I prefer creative subjects", 
+                "I do not like math at all"
+            ]
+        )
+        
+        # 2. Computer Science Concepts
+        print("\n4. Software Creation Interest")
+        software_interest = self.multiple_choice_question(
+            "Have you ever been curious about how mobile apps, websites, or video games are created?",
+            [
+                "Yes, I would love to learn how to make them", 
+                "I have thought about it, but I do not know where to start", 
+                "No, I just enjoy using them"
+            ]
+        )
+        
+        print("\n5. Software Project Preference")
+        software_project = self.multiple_choice_question(
+            "If you could create your own software, what would it be?",
+            [
+                "A mobile app or website", 
+                "A smart AI assistant", 
+                "A security system to protect data", 
+                "A game or interactive program", 
+                "I do not know yet"
+            ]
+        )
+        
+        # Store the results in assessment_results
+        self.assessment_results['interests'] = [
+            tech_curiosity, 
+            problem_solving, 
+            math_interest, 
+            software_interest, 
+            software_project
+        ]
+        
+        # Analyze results and provide recommendations
+        self.analyze_assessment_results()
+    
+    def multiple_choice_question(self, question, options):
+        """
+        Helper method to ask multiple-choice questions
+        """
+        print(f"\n{question}")
+        for i, option in enumerate(options, 1):
+            print(f"{i}. {option}")
+        
+        while True:
+            try:
+                choice = int(input("Enter the number of your choice: "))
+                if 1 <= choice <= len(options):
+                    return options[choice - 1]
+                else:
+                    print("Invalid choice. Please try again.")
+            except ValueError:
+                print("Please enter a valid number.")
+    
+    def analyze_assessment_results(self):
+        """
+        Comprehensive analysis of assessment results with detailed recommendations
+        """
+        # Mapping of career paths to specific program keywords
+        career_program_mapping = {
+            "Software Development & Engineering": [
+                "Software Engineering", 
+                "Computer Science", 
+                "Software Development", 
+                "Computing"
+            ],
+            "Artificial Intelligence & Machine Learning": [
+                "Artificial Intelligence", 
+                "Machine Learning", 
+                "Data Science", 
+                "AI"
+            ],
+            "Cybersecurity & Ethical Hacking": [
+                "Cybersecurity", 
+                "Information Security", 
+                "Network Security", 
+                "Ethical Hacking"
+            ],
+            "Data Science & Analytics": [
+                "Data Science", 
+                "Big Data", 
+                "Business Analytics", 
+                "Data Analytics"
+            ],
+            "UI/UX Design & Web Development": [
+                "User Experience Design", 
+                "Web Development", 
+                "Interactive Media", 
+                "Digital Design"
+            ],
+            "Robotics & IoT": [
+                "Robotics", 
+                "Internet of Things", 
+                "Embedded Systems", 
+                "Automation Engineering"
+            ]
+        }
+        
+        # Determine recommended fields based on assessment
+        recommended_fields = self.determine_recommended_fields()
+        
+        # Print recommendations
+        print("\n--- Personalized Recommendations ---")
+        
+        # Comprehensive recommendations for each field
+        for field in recommended_fields:
+            print(f"\n{field} Recommendations:")
+            
+            # Career Path Details
+            career_path = self.data['career_paths'][field]
+            print(f"Description: {career_path['description']}")
+            
+            # Potential Jobs
+            print("\nPotential Jobs:")
+            for job in career_path['potential_jobs']:
+                print(f"- {job}")
+            
+            # Salary Information
+            print(f"\nAverage Salary Range: {career_path['average_salary']}")
+            
+            # Find matching programs and universities
+            matching_programs = career_program_mapping.get(field, [])
+            
+            # University and Program Recommendations
+            print("\nRecommended Programs and Universities:")
+            recommended_universities = []
+            
+            for uni in self.universities:
+                # Find programs that match the career field
+                matching_uni_programs = [
+                    prog for prog in uni['programs']
+                    if any(keyword.lower() in prog.lower() for keyword in matching_programs)
+                ]
+                
+                # If matching programs found, add to recommendations
+                if matching_uni_programs:
+                    recommended_universities.append({
+                        'name': uni['name'],
+                        'programs': matching_uni_programs,
+                        'contact': uni['contact'],
+                        'budget': uni['budget']
+                    })
+            
+            # Display recommended universities
+            if recommended_universities:
+                for uni in recommended_universities:
+                    print(f"\nUniversity: {uni['name']}")
+                    print(f"Budget: {uni['budget']}")
+                    print("Matching Programs:")
+                    for prog in uni['programs']:
+                        print(f"- {prog}")
+                    print(f"Contact: {uni['contact']['phone']}")
+                    print(f"Website: {uni['contact']['website']}")
+            else:
+                print("No specific universities found for this field.")
+        
+        # Save the recommendations
+        self.save_recommendations(recommended_fields, recommended_universities)
+    
+    def save_recommendations(self, recommended_fields, recommended_universities):
+        """
+        Save the recommendations to a file for future reference
+        """
+        import json
+        from datetime import datetime
+        
+        # Prepare recommendation data
+        recommendation_data = {
+            'timestamp': datetime.now().isoformat(),
+            'recommended_fields': recommended_fields,
+            'recommended_universities': recommended_universities
+        }
+        
+        # Ensure recommendations directory exists
+        import os
+        os.makedirs('recommendations', exist_ok=True)
+        
+        # Generate unique filename
+        filename = f"recommendations/recommendation_{datetime.now().strftime('%Y%m%d_%H%M%S')}.json"
+        
+        # Save recommendations
+        with open(filename, 'w') as f:
+            json.dump(recommendation_data, f, indent=4)
+        
+        print(f"\nRecommendations saved to {filename}")
+    
+    def determine_recommended_fields(self):
+        """
+        Determine recommended fields based on assessment results
+        """
+        recommended_fields = []
+        
+        # Mapping of assessment results to career fields
+        interest_field_mapping = {
+            "Yes, I am curious about how technology works": "Software Development & Engineering",
+            "A smart AI assistant": "Artificial Intelligence & Machine Learning",
+            "A security system to protect data": "Cybersecurity & Ethical Hacking",
+            "I enjoy math and problem-solving": "Data Science & Analytics",
+            "A mobile app or website": "UI/UX Design & Web Development",
+            "A game or interactive program": "Robotics & IoT"
+        }
+        
+        # Check each interest for potential field match
+        for interest in self.assessment_results['interests']:
+            if interest in interest_field_mapping:
+                field = interest_field_mapping[interest]
+                if field not in recommended_fields:
+                    recommended_fields.append(field)
+        
+        # Fallback if no fields found
+        if not recommended_fields:
+            recommended_fields = ["No Recommendation"]
+        
+        return recommended_fields
+
+# Example usage
+if __name__ == '__main__':
+    chatbot = UniversityRecommendationChatbot(data)
+    chatbot.interactive_chat()
+    

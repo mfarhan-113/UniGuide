@@ -1,0 +1,162 @@
+{
+    "timestamp": "2025-02-27T13:54:53.256456",
+    "recommended_fields": [
+        "Software Development & Engineering"
+    ],
+    "recommended_universities": [
+        {
+            "name": "COMSATS Institute of Information Technology",
+            "programs": [
+                "BS Computer Science",
+                "BS Software Engineering"
+            ],
+            "contact": {
+                "website": "https://www.comsats.edu.pk",
+                "phone": "+92-51-111-001-007"
+            },
+            "budget": "Medium"
+        },
+        {
+            "name": "National University of Sciences and Technology (NUST)",
+            "programs": [
+                "BS Computer Science",
+                "BS Software Engineering"
+            ],
+            "contact": {
+                "website": "https://www.nust.edu.pk",
+                "phone": "+92-51-9085100"
+            },
+            "budget": "High"
+        },
+        {
+            "name": "International Islamic University Islamabad (IIUI)",
+            "programs": [
+                "BS Computer Science",
+                "BS Software Engineering"
+            ],
+            "contact": {
+                "website": "https://www.iiu.edu.pk",
+                "phone": "+92-51-9019700"
+            },
+            "budget": "Low"
+        },
+        {
+            "name": "Bahria University",
+            "programs": [
+                "BS Computer Science",
+                "BS Software Engineering"
+            ],
+            "contact": {
+                "website": "https://bahria.edu.pk",
+                "phone": "+92-51-111-111-228"
+            },
+            "budget": "Medium"
+        },
+        {
+            "name": "University of Bolton Islamabad",
+            "programs": [
+                "BSc (Hons) Computing"
+            ],
+            "contact": {
+                "website": "https://uobi.pk",
+                "phone": "+92-51-111-262-111"
+            },
+            "budget": "High"
+        },
+        {
+            "name": "Pakistan Institute of Engineering and Applied Sciences (PIEAS)",
+            "programs": [
+                "BS Computer Science",
+                "BS Software Engineering"
+            ],
+            "contact": {
+                "website": "https://www.pieas.edu.pk",
+                "phone": "+92-51-9247000"
+            },
+            "budget": "Medium"
+        },
+        {
+            "name": "University of Engineering and Technology (UET) Islamabad",
+            "programs": [
+                "BS Computer Science",
+                "BS Software Engineering"
+            ],
+            "contact": {
+                "website": "http://www.uet.edu.pk",
+                "phone": "+92-51-111-868-348"
+            },
+            "budget": "Low"
+        },
+        {
+            "name": "Capital University of Science and Technology (CUST)",
+            "programs": [
+                "BS Computer Science",
+                "BS Software Engineering"
+            ],
+            "contact": {
+                "website": "https://www.cust.edu.pk",
+                "phone": "+92-51-111-287-111"
+            },
+            "budget": "Medium"
+        },
+        {
+            "name": "University of Islamabad",
+            "programs": [
+                "BS Computer Science",
+                "BS Software Engineering"
+            ],
+            "contact": {
+                "website": "http://www.ui.edu.pk",
+                "phone": "+92-51-486-2000"
+            },
+            "budget": "Low"
+        },
+        {
+            "name": "Shifa Tameer-e-Millat University",
+            "programs": [
+                "BS Computer Science"
+            ],
+            "contact": {
+                "website": "https://www.stmu.edu.pk",
+                "phone": "+92-51-846-3000"
+            },
+            "budget": "Medium"
+        },
+        {
+            "name": "FAST National University",
+            "programs": [
+                "Computer Science",
+                "Software Engineering"
+            ],
+            "contact": {
+                "website": "https://www.nu.edu.pk",
+                "phone": "+92-51-111-222-111"
+            },
+            "budget": "High"
+        },
+        {
+            "name": "Air University",
+            "programs": [
+                "Computer Science",
+                "Software Engineering"
+            ],
+            "contact": {
+                "website": "https://www.air.edu.pk",
+                "phone": "+92-51-9260361"
+            },
+            "budget": "Medium"
+        },
+        {
+            "name": "NUML University",
+            "programs": [
+                "Computer Science",
+                "Software Engineering"
+            ],
+            "contact": {
+                "website": "https://www.numl.edu.pk",
+                "phone": "+92-51-9245101"
+            },
+            "budget": "Low"
+        }
+    ]
+}

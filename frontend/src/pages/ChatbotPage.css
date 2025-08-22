@@ -1,0 +1,192 @@
+.chatbot-container {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.messages {
+    flex-grow: 1;
+    overflow-y: auto;
+    padding: 20px;
+    border-radius: 10px;
+    background-color: #f5f5f5;
+    margin-bottom: 20px;
+}
+
+.message {
+    margin-bottom: 15px;
+    padding: 10px 15px;
+    border-radius: 10px;
+    max-width: 80%;
+    white-space: pre-wrap;
+}
+
+.message.user {
+    background-color: #007bff;
+    color: white;
+    margin-left: auto;
+}
+
+.message.assistant {
+    background-color: white;
+    color: #333;
+    margin-right: auto;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+}
+
+.options {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 15px;
+    margin-bottom: 15px;
+}
+
+.option-button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    background-color: #f0f0f0;
+    color: #333;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-align: left;
+    font-size: 14px;
+    max-width: 80%;
+}
+
+.option-button:hover {
+    background-color: #e0e0e0;
+    transform: translateY(-1px);
+}
+
+.option-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.chat-input {
+    margin-top: auto;
+    padding: 20px;
+    background-color: white;
+    border-top: 1px solid #eee;
+}
+
+.chat-input form {
+    display: flex;
+    gap: 10px;
+}
+
+.chat-input input {
+    flex-grow: 1;
+    padding: 12px;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.chat-input button {
+    padding: 12px 24px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+.chat-input button:hover {
+    background-color: #0056b3;
+}
+
+.chat-input button:disabled {
+    background-color: #ccc;
+    cursor: not-allowed;
+}
+
+.typing-indicator {
+    display: flex;
+    gap: 4px;
+    padding: 8px;
+}
+
+.typing-indicator span {
+    width: 8px;
+    height: 8px;
+    background-color: #007bff;
+    border-radius: 50%;
+    animation: typing 1s infinite ease-in-out;
+}
+
+.typing-indicator span:nth-child(1) { animation-delay: 0.2s; }
+.typing-indicator span:nth-child(2) { animation-delay: 0.4s; }
+.typing-indicator span:nth-child(3) { animation-delay: 0.6s; }
+
+@keyframes typing {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+}
+
+/* Special styling for recommendations */
+.message.assistant[content*="Recommendations"] {
+    background: #1976d2;
+    color: white;
+    max-width: 100%;
+    text-align: center;
+    font-weight: bold;
+    margin: 1rem 0;
+}
+
+.message.assistant[content*="Career Fields:"],
+.message.assistant[content*="Universities ---"] {
+    background: #e8eaf6;
+    color: #283593;
+    max-width: 100%;
+    font-weight: bold;
+    margin: 1rem 0;
+}
+
+/* University and Career Field cards */
+.message.assistant:has(pre:first-child:not(:only-child)) {
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    padding: 1rem;
+    max-width: 100%;
+}
+
+/* Welcome message */
+.message.assistant:first-child {
+    font-weight: bold;
+    background: #1976d2;
+    color: white;
+    padding: 1rem;
+    border-radius: 5px 5px 0 0;
+    max-width: 100%;
+    text-align: center;
+}
+
+/* Assessment sections */
+.message.assistant[content*="---"] {
+    font-weight: bold;
+    background: #e8eaf6;
+    color: #283593;
+    width: 100%;
+    max-width: 100%;
+    text-align: center;
+    margin: 1rem 0;
+}
+
+/* Bullet points in recommendations */
+.message.assistant pre:has(+ ul) {
+    margin-bottom: 0.5rem;
+}
+
+/* Links in recommendations */
+.message.assistant a {
+    color: inherit;
+    text-decoration: underline;
+}

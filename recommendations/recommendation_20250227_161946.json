@@ -1,0 +1,41 @@
+{
+    "timestamp": "2025-02-27T16:19:46.357205",
+    "recommended_fields": [
+        "Artificial Intelligence & Machine Learning"
+    ],
+    "recommended_universities": [
+        {
+            "name": "COMSATS Institute of Information Technology",
+            "programs": [
+                "Bachelor of Science in Data Science"
+            ],
+            "contact": {
+                "website": "https://www.comsats.edu.pk",
+                "phone": "+92-51-111-001-007"
+            },
+            "budget": "Medium"
+        },
+        {
+            "name": "FAST National University",
+            "programs": [
+                "Artificial Intelligence"
+            ],
+            "contact": {
+                "website": "https://www.nu.edu.pk",
+                "phone": "+92-51-111-222-111"
+            },
+            "budget": "High"
+        },
+        {
+            "name": "NUML University",
+            "programs": [
+                "Artificial Intelligence"
+            ],
+            "contact": {
+                "website": "https://www.numl.edu.pk",
+                "phone": "+92-51-9245101"
+            },
+            "budget": "Low"
+        }
+    ]
+}

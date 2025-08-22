@@ -1,0 +1,45 @@
+1. Introduction
+This document outlines the development of a University Recommendation Chatbot Application that utilizes machine learning to provide tailored university suggestions based on user inputs, including academic profiles, preferences, and interests. The application also integrates user authentication, scholarship information, and a dynamic frontend.
+
+2. Project Overview
+The University Recommendation Chatbot is designed to assist prospective students in finding suitable university programs based on their interests and preferences. The application leverages a trained machine learning model to analyze user input and provide personalized recommendations.
+
+3. Technologies Used
+Backend: Django, Django Rest Framework
+Frontend: React.js
+Database: PostgreSQL
+Machine Learning: PyTorch, Transformers
+Authentication: JSON Web Tokens (JWT)
+
+4. Architecture
+The application follows a microservices architecture, where the backend and frontend are decoupled. The backend handles data processing, machine learning model integration, and API endpoints, while the frontend provides a dynamic user interface.
+
+5. Features
+User Authentication: Sign up and sign in functionality with JWT.
+Dynamic University and Program Listings: Display universities and programs fetched from the database.
+Scholarship Information Page: List of available scholarships, including government and university-specific scholarships.
+Interactive Chatbot: Engage users in a conversational flow to gather information and provide recommendations.
+Machine Learning Integration: Use of a trained model to analyze user input and recommend universities and programs.
+
+6. Methodologies
+Agile Development: The project was developed using Agile methodologies, allowing for iterative development and continuous feedback.
+Test-Driven Development (TDD): Unit tests were written to ensure the functionality of critical components.
+User-Centered Design: The application was designed with user experience in mind, focusing on usability and accessibility.
+
+7. Database Design
+The application uses PostgreSQL to store user data, university information, program details, and scholarship information. The following tables are included:
+
+Users: Stores user credentials and profiles.
+Universities: Contains details about universities, including name, location, size, and programs offered.
+Programs: Links to universities and includes program details such as name and description.
+Scholarships: Contains scholarship details, including eligibility criteria and award amounts.
+
+8. Usage
+Sign Up/In: Users can create an account or log in to access the chatbot.
+Chatbot Interaction: Users can engage with the chatbot to receive university recommendations based on their interests.
+View Scholarships: Users can navigate to the scholarship page to view available scholarships.
+
+9. Future Enhancements
+Enhanced User Profiles: Allow users to save their preferences and recommendations.
+Advanced Filtering: Implement advanced filtering options for universities and programs based on user-defined criteria.
+Mobile Application: Develop a mobile version of the application for better accessibility.
